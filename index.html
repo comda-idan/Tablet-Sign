@@ -199,11 +199,6 @@ td{padding:15px 22px;vertical-align:middle;font-size:13.5px;}
 .confirm-h{font-size:19px;font-weight:800;color:var(--navy);margin-bottom:8px;}
 .confirm-p{font-size:14px;color:var(--text-soft);line-height:1.5;}
 
-/* PDF MODAL */
-.modal-pdf{max-width:950px;height:88vh;}
-.modal-pdf .modal-bdy{padding:0;flex:1;}
-#pdfIframe{width:100%;height:100%;border:none;display:block;}
-
 /* SETTINGS */
 .settings-overlay{display:none;position:fixed;inset:0;background:rgba(11,29,58,.75);backdrop-filter:blur(8px);z-index:900;align-items:center;justify-content:center;padding:16px;}
 .settings-overlay.show{display:flex;}
@@ -434,17 +429,6 @@ td{padding:15px 22px;vertical-align:middle;font-size:13.5px;}
 </div>
 
 <!-- MODAL: PDF PREVIEW -->
-<div class="overlay" id="pdfOverlay">
-  <div class="modal modal-pdf">
-    <div class="modal-hdr">
-      <div class="modal-ttl"><i class="fas fa-file-pdf" style="color:var(--red)"></i><span id="pdfModalTitle">תצוגה מקדימה</span></div>
-      <button class="modal-close-btn" onclick="closePdfModal()"><i class="fas fa-times"></i></button>
-    </div>
-    <div class="modal-bdy">
-      <iframe id="pdfIframe" title="PDF Preview"></iframe>
-    </div>
-  </div>
-</div>
 
 <!-- SETTINGS PANEL -->
 <div class="settings-overlay" id="settingsOverlay">
@@ -585,15 +569,8 @@ function toast(msg,type='t-green'){
 /* OVERLAYS */
 function openOverlay(id){document.getElementById(id).classList.add('show');}
 function closeOverlay(id){document.getElementById(id).classList.remove('show');}
-function closePdfModal(){
-  closeOverlay('pdfOverlay');
-  setTimeout(()=>{
-    document.getElementById('pdfIframe').src='';
-    document.getElementById('pdfIframe').style.display='block';
-    const m=document.getElementById('pdfOpenMsg');
-    if(m) m.style.display='none';
-  },300);
-}
+function closePdfModal(){closeOverlay('pdfOverlay');}
+
 
 /* SETTINGS — opened via hidden corner button */
 function openSettings(){document.getElementById('settingsOverlay').classList.add('show');}
@@ -899,45 +876,14 @@ function doSignedPrint(idx){
 
 function previewSigned(idx){
   const doc=state.signedDocs[idx];if(!doc)return;
-  // מסמך חתום — נטען מה-URL של השרת שהוגדר בהגדרות
   const base=state.signedFolderPath.replace(/\/+$/,'');
   const src=base+'/'+doc.name;
-  openPdfPreviewIframe(src,doc.name);
+  window.open(src,'_blank');
 }
 
 function openPdfPreview(src,title){
-  // טפסים שהועלו — blob URL, נפתח בלשונית חדשה
-  document.getElementById('pdfModalTitle').textContent=title;
-  // הצג את המודל עם הודעה ולחצן פתיחה
-  document.getElementById('pdfIframe').src='';
-  document.getElementById('pdfIframe').style.display='none';
-  let msgDiv=document.getElementById('pdfOpenMsg');
-  if(!msgDiv){
-    msgDiv=document.createElement('div');
-    msgDiv.id='pdfOpenMsg';
-    msgDiv.style.cssText='display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:16px;padding:40px;text-align:center;';
-    document.getElementById('pdfIframe').parentNode.appendChild(msgDiv);
-  }
-  msgDiv.innerHTML=`
-    <i class="fas fa-file-pdf" style="font-size:52px;color:var(--red);opacity:.8"></i>
-    <div style="font-size:16px;font-weight:700;color:var(--navy)">${esc(title)}</div>
-    <div style="font-size:13px;color:var(--text-soft)">לחץ על הכפתור כדי לפתוח את המסמך</div>
-    <button class="btn btn-primary" onclick="window.open('${src}','_blank')">
-      <i class="fas fa-external-link-alt"></i> פתח מסמך בלשונית חדשה
-    </button>`;
-  msgDiv.style.display='flex';
-  openOverlay('pdfOverlay');
-}
-
-function openPdfPreviewIframe(src,title){
-  // מסמכים חתומים — URL של שרת, נטען ב-iframe
-  document.getElementById('pdfModalTitle').textContent=title;
-  const msgDiv=document.getElementById('pdfOpenMsg');
-  if(msgDiv) msgDiv.style.display='none';
-  const iframe=document.getElementById('pdfIframe');
-  iframe.style.display='block';
-  iframe.src=src;
-  openOverlay('pdfOverlay');
+  // טפסים שהועלו — blob URL, פתיחה ישירה בלשונית חדשה
+  window.open(src,'_blank');
 }
 
 function showConfirm(titleHtml,circleClass,iconClass,heading,body){
@@ -968,22 +914,21 @@ function closeConfirmModal(){
 /* ESC to close */
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape')return;
-  for(const id of['settingsOverlay','pdfOverlay','confirmOverlay','formListOverlay']){
+  for(const id of['settingsOverlay','confirmOverlay','formListOverlay']){
     const el=document.getElementById(id);
     if(el&&el.classList.contains('show')){
       // Don't close confirmOverlay via ESC when a tablet-sign is pending
       if(id==='confirmOverlay'&&state.pendingTabletForm)break;
-      if(id==='pdfOverlay')closePdfModal();
-      else if(id==='settingsOverlay')closeSettings();
+      if(id==='settingsOverlay')closeSettings();
       else closeOverlay(id);break;
     }
   }
 });
 
 /* Click outside to close */
-['formListOverlay','pdfOverlay'].forEach(id=>{
+['formListOverlay'].forEach(id=>{
   document.getElementById(id).addEventListener('click',e=>{
-    if(e.target.id===id){if(id==='pdfOverlay')closePdfModal();else closeOverlay(id);}
+    if(e.target.id===id){closeOverlay(id);}
   });
 });
 
