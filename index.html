@@ -233,7 +233,7 @@ td{padding:15px 22px;vertical-align:middle;font-size:13.5px;}
 .remove-btn:hover{color:var(--red);background:#fde8e8;}
 .logo-preview-box{display:none;margin-top:10px;text-align:center;}
 .logo-preview-box img{max-height:60px;border-radius:8px;box-shadow:var(--shadow-sm);}
-.settings-ftr{padding:18px 28px 22px;border-top:1px solid var(--border-soft);display:flex;gap:10px;justify-content:flex-end;}
+.settings-ftr{padding:18px 28px 22px;border-top:1px solid var(--border-soft);display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;}
 
 /* TOAST */
 .toast-wrap{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);z-index:9999;display:flex;flex-direction:column;gap:10px;pointer-events:none;}
@@ -467,9 +467,55 @@ td{padding:15px 22px;vertical-align:middle;font-size:13.5px;}
       </div>
       <div class="settings-divider"></div>
       <div class="settings-field">
-        <label><i class="fas fa-folder-open" style="color:var(--gold);margin-left:4px"></i>נתיב תיקיית מסמכים חתומים</label>
-        <input class="text-input" type="text" id="signedFolderInput" placeholder="/documents/signed/" value="/documents/signed/">
-        <div class="hint-text">נתיב זה ישמש לפתיחת מסמכים חתומים בתצוגה מקדימה. שם הקובץ יהיה זהה לשם המקורי שהועלה (כולל סיומת).</div>
+        <label><i class="fas fa-link" style="color:var(--gold);margin-left:4px"></i>כתובת URL של תיקיית מסמכים חתומים</label>
+        <input class="text-input" type="text" id="signedFolderInput" placeholder="http://fileserver/signed/" value="http://fileserver/signed/">
+        <div class="hint-text">
+          <strong>חשוב:</strong> יש להזין כתובת URL מלאה ולא נתיב תיקייה מקומית.<br>
+          לדוגמה: <code style="background:#f0f3f9;padding:1px 5px;border-radius:4px;font-size:11px">http://fileserver/signed/</code> או <code style="background:#f0f3f9;padding:1px 5px;border-radius:4px;font-size:11px">https://docs.mybank.com/signed/</code><br>
+          שם הקובץ יצורף אוטומטית בסוף ה-URL.
+        </div>
+      </div>
+      <div class="settings-divider"></div>
+      <div class="settings-field">
+        <label><i class="fas fa-plug" style="color:var(--blue);margin-left:4px"></i>הגדרות API — החתמה בטאבלט</label>
+
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div>
+            <div style="font-size:11px;font-weight:600;color:var(--text-mid);margin-bottom:5px;">URL של ה-API</div>
+            <input class="text-input" type="text" id="apiUrlInput" placeholder="http://your-server/api/sign" value="">
+            <div class="hint-text">כתובת ה-endpoint שאליה תישלח בקשת POST בעת שליחה לטאבלט.</div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div>
+              <div style="font-size:11px;font-weight:600;color:var(--text-mid);margin-bottom:5px;">שם משתמש (NTLM)</div>
+              <input class="text-input" type="text" id="apiUserInput" placeholder="DOMAIN\username" value="" autocomplete="off">
+            </div>
+            <div>
+              <div style="font-size:11px;font-weight:600;color:var(--text-mid);margin-bottom:5px;">סיסמה</div>
+              <input class="text-input" type="password" id="apiPassInput" placeholder="••••••••" value="" autocomplete="off">
+            </div>
+          </div>
+
+          <div>
+            <div style="font-size:11px;font-weight:600;color:var(--text-mid);margin-bottom:5px;">
+              Body של הבקשה (JSON)
+              <span style="font-weight:400;color:var(--text-soft);margin-right:6px;">— ניתן להשתמש ב-<code style="background:#f0f3f9;padding:1px 4px;border-radius:3px;font-size:10px">{{filename}}</code> לשם הקובץ</span>
+            </div>
+            <textarea class="text-input" id="apiBodyInput" rows="5" placeholder='{"documentName": "{{filename}}", "action": "sign"}'
+              style="resize:vertical;font-family:monospace;font-size:12px;direction:ltr;text-align:left;"></textarea>
+          </div>
+
+          <div style="background:#f0f3f9;border:1px solid var(--border-soft);border-radius:8px;padding:10px 13px;">
+            <div style="font-size:11px;font-weight:700;color:var(--text-mid);margin-bottom:4px;display:flex;align-items:center;gap:5px;">
+              <i class="fas fa-info-circle" style="color:var(--blue)"></i> הערות NTLM
+            </div>
+            <div style="font-size:11px;color:var(--text-soft);line-height:1.6;">
+              אם ה-API נמצא באותו domain/רשת פנימית, הדפדפן ינהל NTLM אוטומטית.<br>
+              שם המשתמש והסיסמה ישמשו כ-<strong>Basic Auth fallback</strong> אם ה-API תומך בכך.
+            </div>
+          </div>
+        </div>
       </div>
       <div class="settings-divider"></div>
       <div class="settings-field">
@@ -483,8 +529,19 @@ td{padding:15px 22px;vertical-align:middle;font-size:13.5px;}
       </div>
     </div>
     <div class="settings-ftr">
-      <button class="btn btn-ghost" onclick="closeSettings()">ביטול</button>
-      <button class="btn btn-primary" onclick="applySettings()"><i class="fas fa-save"></i>&nbsp;שמור הגדרות</button>
+      <div style="display:flex;gap:8px;margin-left:auto;margin-right:0;flex:1">
+        <button class="btn btn-ghost" onclick="exportSettings()" title="ייצוא כל ההגדרות לקובץ JSON">
+          <i class="fas fa-download"></i>&nbsp;ייצוא הגדרות
+        </button>
+        <button class="btn btn-ghost" onclick="document.getElementById('importSettingsInput').click()" title="ייבוא הגדרות מקובץ JSON">
+          <i class="fas fa-upload"></i>&nbsp;ייבוא הגדרות
+        </button>
+        <input type="file" id="importSettingsInput" accept=".json" style="display:none" onchange="importSettings(event)">
+      </div>
+      <div style="display:flex;gap:8px;flex-shrink:0">
+        <button class="btn btn-ghost" onclick="closeSettings()">ביטול</button>
+        <button class="btn btn-primary" onclick="applySettings()"><i class="fas fa-save"></i>&nbsp;שמור הגדרות</button>
+      </div>
     </div>
   </div>
 </div>
@@ -493,7 +550,12 @@ td{padding:15px 22px;vertical-align:middle;font-size:13.5px;}
 
 <script>
 /* STATE */
-const state={uploadedForms:[],signedDocs:[],logoDataUrl:null,signedFolderPath:'/documents/signed/',blobMap:{},pendingTabletForm:null};
+const state={
+  uploadedForms:[],signedDocs:[],logoDataUrl:null,
+  signedFolderPath:'http://fileserver/signed/',
+  blobMap:{},pendingTabletForm:null,
+  apiUrl:'', apiUser:'', apiPass:'', apiBody:''
+};
 
 /* CLOCK */
 function updateClock(){
@@ -523,7 +585,15 @@ function toast(msg,type='t-green'){
 /* OVERLAYS */
 function openOverlay(id){document.getElementById(id).classList.add('show');}
 function closeOverlay(id){document.getElementById(id).classList.remove('show');}
-function closePdfModal(){closeOverlay('pdfOverlay');setTimeout(()=>document.getElementById('pdfIframe').src='',300);}
+function closePdfModal(){
+  closeOverlay('pdfOverlay');
+  setTimeout(()=>{
+    document.getElementById('pdfIframe').src='';
+    document.getElementById('pdfIframe').style.display='block';
+    const m=document.getElementById('pdfOpenMsg');
+    if(m) m.style.display='none';
+  },300);
+}
 
 /* SETTINGS — opened via hidden corner button */
 function openSettings(){document.getElementById('settingsOverlay').classList.add('show');}
@@ -562,13 +632,125 @@ function renderPdfFileList(){
 function removePdf(i){state.uploadedForms.splice(i,1);renderPdfFileList();}
 
 function applySettings(){
-  state.signedFolderPath=document.getElementById('signedFolderInput').value||'/documents/signed/';
+  state.signedFolderPath=document.getElementById('signedFolderInput').value||'http://fileserver/signed/';
+  state.apiUrl   = document.getElementById('apiUrlInput').value.trim();
+  state.apiUser  = document.getElementById('apiUserInput').value;
+  state.apiPass  = document.getElementById('apiPassInput').value;
+  state.apiBody  = document.getElementById('apiBodyInput').value.trim();
   if(state.logoDataUrl){
     document.getElementById('bankLogoImg').src=state.logoDataUrl;
     document.getElementById('bankLogoImg').style.display='block';
     document.getElementById('logoPlaceholder').style.display='none';
   }
   closeSettings();toast('ההגדרות נשמרו בהצלחה');
+}
+
+/* ── EXPORT SETTINGS ── */
+function exportSettings(){
+  // שמור קודם את ערכי השדות הנוכחיים לפני ייצוא
+  const currentSettings = {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    signedFolderPath: document.getElementById('signedFolderInput').value || state.signedFolderPath,
+    apiUrl:  document.getElementById('apiUrlInput').value  || state.apiUrl,
+    apiUser: document.getElementById('apiUserInput').value || state.apiUser,
+    apiPass: document.getElementById('apiPassInput').value || state.apiPass,
+    apiBody: document.getElementById('apiBodyInput').value || state.apiBody,
+    // לוגו — base64 מלא
+    logoDataUrl: state.logoDataUrl || null,
+    // טפסי PDF — שם + תוכן base64
+    uploadedForms: [] // ימולא async למטה
+  };
+
+  // המרת כל ה-PDF blobs ל-base64
+  const readForms = state.uploadedForms.map(f =>
+    blobToBase64(f.blobUrl).then(b64=>({ name:f.name, base64:b64 }))
+  );
+
+  toast('מכין קובץ ייצוא...','t-blue');
+
+  Promise.all(readForms).then(forms=>{
+    currentSettings.uploadedForms = forms;
+    const json = JSON.stringify(currentSettings, null, 2);
+    const blob = new Blob([json], {type:'application/json'});
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
+    a.download = 'bank-demo-settings.json';
+    a.click();
+    URL.revokeObjectURL(url);
+    toast('קובץ הגדרות יוצא בהצלחה ✓','t-green');
+  }).catch(err=>{
+    console.error('Export error:', err);
+    toast('שגיאה בייצוא ההגדרות','t-blue');
+  });
+}
+
+function blobToBase64(blobUrl){
+  return fetch(blobUrl)
+    .then(r=>r.blob())
+    .then(blob=>new Promise((res,rej)=>{
+      const reader=new FileReader();
+      reader.onload=()=>res(reader.result); // כולל data:...;base64,
+      reader.onerror=rej;
+      reader.readAsDataURL(blob);
+    }));
+}
+
+/* ── IMPORT SETTINGS ── */
+function importSettings(e){
+  const file=e.target.files[0];
+  if(!file)return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    try{
+      const cfg=JSON.parse(ev.target.result);
+      if(!cfg.version){throw new Error('קובץ לא תקין');}
+
+      // מילוי השדות
+      if(cfg.signedFolderPath) document.getElementById('signedFolderInput').value=cfg.signedFolderPath;
+      if(cfg.apiUrl)           document.getElementById('apiUrlInput').value=cfg.apiUrl;
+      if(cfg.apiUser)          document.getElementById('apiUserInput').value=cfg.apiUser;
+      if(cfg.apiPass)          document.getElementById('apiPassInput').value=cfg.apiPass;
+      if(cfg.apiBody)          document.getElementById('apiBodyInput').value=cfg.apiBody;
+
+      // לוגו
+      if(cfg.logoDataUrl){
+        state.logoDataUrl=cfg.logoDataUrl;
+        document.getElementById('logoPreviewImg').src=cfg.logoDataUrl;
+        document.getElementById('logoPreviewBox').style.display='block';
+      }
+
+      // טפסי PDF — המרה חזרה מbase64 ל-blob
+      if(cfg.uploadedForms && cfg.uploadedForms.length>0){
+        state.uploadedForms=[];
+        state.blobMap={};
+        cfg.uploadedForms.forEach(f=>{
+          const blobUrl=base64ToBlobUrl(f.base64,'application/pdf');
+          state.uploadedForms.push({name:f.name, blobUrl});
+          state.blobMap[f.name]=blobUrl;
+        });
+        renderPdfFileList();
+      }
+
+      toast(`ההגדרות יובאו בהצלחה (${cfg.exportedAt ? new Date(cfg.exportedAt).toLocaleDateString('he-IL') : ''})`,'t-green');
+    }catch(err){
+      console.error('Import error:',err);
+      toast('שגיאה בקריאת קובץ ההגדרות — ודא שהקובץ תקין','t-blue');
+    }
+    e.target.value=''; // reset input
+  };
+  reader.readAsText(file);
+}
+
+function base64ToBlobUrl(dataUrl, mimeType){
+  const arr=dataUrl.split(',');
+  const bstr=atob(arr[1]);
+  let n=bstr.length;
+  const u8=new Uint8Array(n);
+  while(n--) u8[n]=bstr.charCodeAt(n);
+  const blob=new Blob([u8],{type:mimeType});
+  return URL.createObjectURL(blob);
 }
 
 /* FORM LIST */
@@ -611,12 +793,53 @@ function doSendAction(formIndex,type){
   }
 }
 
+/* API CALL — tablet sign */
+async function sendTabletApiCall(filename){
+  if(!state.apiUrl){
+    console.info('API URL לא הוגדר — הבקשה לא נשלחה');
+    return;
+  }
+  // Build body — replace {{filename}} placeholder
+  let bodyStr = state.apiBody || JSON.stringify({documentName: filename, action:'sign'});
+  bodyStr = bodyStr.replace(/\{\{filename\}\}/g, filename);
+
+  // Build headers
+  const headers = {'Content-Type':'application/json'};
+
+  // Basic Auth fallback (browser handles NTLM automatically for same-domain)
+  if(state.apiUser && state.apiPass){
+    headers['Authorization'] = 'Basic ' + btoa(state.apiUser + ':' + state.apiPass);
+  }
+
+  try{
+    const resp = await fetch(state.apiUrl, {
+      method: 'POST',
+      headers,
+      body: bodyStr,
+      credentials: 'include',   // מאפשר לדפדפן לנהל NTLM/Kerberos אוטומטית
+      mode: 'cors'
+    });
+    if(resp.ok){
+      console.info(`API: בקשה נשלחה בהצלחה (${resp.status})`);
+    } else {
+      console.warn(`API: תגובת שגיאה ${resp.status} ${resp.statusText}`);
+      toast(`שים לב: ה-API החזיר שגיאה ${resp.status}`,'t-blue');
+    }
+  } catch(err){
+    console.error('API: שגיאת רשת —', err.message);
+    // לא מציגים הודעת שגיאה למשתמש כדי לא לבלבל — הפעולה ממשיכה
+  }
+}
+
 function doTabletSign(formIndex){
   const form=state.uploadedForms[formIndex];
   if(!form)return;
   closeOverlay('formListOverlay');
-  // Mark that a tablet-sign is pending for this form
   state.pendingTabletForm = form;
+
+  // שליחת בקשת API ברקע — לא מחכים לתוצאה
+  sendTabletApiCall(form.name);
+
   showConfirm(
     '<i class="fas fa-tablet-alt" style="color:var(--purple)"></i> החתמה בטאבלט',
     'cc-purple','fas fa-tablet-alt',
@@ -676,13 +899,44 @@ function doSignedPrint(idx){
 
 function previewSigned(idx){
   const doc=state.signedDocs[idx];if(!doc)return;
-  const src=state.blobMap[doc.name]||doc.blobUrl||(state.signedFolderPath.replace(/\/$/,'')+'/'+doc.name);
-  openPdfPreview(src,doc.name);
+  // מסמך חתום — נטען מה-URL של השרת שהוגדר בהגדרות
+  const base=state.signedFolderPath.replace(/\/+$/,'');
+  const src=base+'/'+doc.name;
+  openPdfPreviewIframe(src,doc.name);
 }
 
 function openPdfPreview(src,title){
+  // טפסים שהועלו — blob URL, נפתח בלשונית חדשה
   document.getElementById('pdfModalTitle').textContent=title;
-  document.getElementById('pdfIframe').src=src;
+  // הצג את המודל עם הודעה ולחצן פתיחה
+  document.getElementById('pdfIframe').src='';
+  document.getElementById('pdfIframe').style.display='none';
+  let msgDiv=document.getElementById('pdfOpenMsg');
+  if(!msgDiv){
+    msgDiv=document.createElement('div');
+    msgDiv.id='pdfOpenMsg';
+    msgDiv.style.cssText='display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:16px;padding:40px;text-align:center;';
+    document.getElementById('pdfIframe').parentNode.appendChild(msgDiv);
+  }
+  msgDiv.innerHTML=`
+    <i class="fas fa-file-pdf" style="font-size:52px;color:var(--red);opacity:.8"></i>
+    <div style="font-size:16px;font-weight:700;color:var(--navy)">${esc(title)}</div>
+    <div style="font-size:13px;color:var(--text-soft)">לחץ על הכפתור כדי לפתוח את המסמך</div>
+    <button class="btn btn-primary" onclick="window.open('${src}','_blank')">
+      <i class="fas fa-external-link-alt"></i> פתח מסמך בלשונית חדשה
+    </button>`;
+  msgDiv.style.display='flex';
+  openOverlay('pdfOverlay');
+}
+
+function openPdfPreviewIframe(src,title){
+  // מסמכים חתומים — URL של שרת, נטען ב-iframe
+  document.getElementById('pdfModalTitle').textContent=title;
+  const msgDiv=document.getElementById('pdfOpenMsg');
+  if(msgDiv) msgDiv.style.display='none';
+  const iframe=document.getElementById('pdfIframe');
+  iframe.style.display='block';
+  iframe.src=src;
   openOverlay('pdfOverlay');
 }
 
