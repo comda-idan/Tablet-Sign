@@ -470,17 +470,6 @@ td{padding:15px 22px;vertical-align:middle;font-size:13.5px;}
             <div class="hint-text">כתובת ה-endpoint שאליה תישלח בקשת POST בעת שליחה לטאבלט.</div>
           </div>
 
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-            <div>
-              <div style="font-size:11px;font-weight:600;color:var(--text-mid);margin-bottom:5px;">שם משתמש (NTLM)</div>
-              <input class="text-input" type="text" id="apiUserInput" placeholder="DOMAIN\username" value="" autocomplete="off">
-            </div>
-            <div>
-              <div style="font-size:11px;font-weight:600;color:var(--text-mid);margin-bottom:5px;">סיסמה</div>
-              <input class="text-input" type="password" id="apiPassInput" placeholder="••••••••" value="" autocomplete="off">
-            </div>
-          </div>
-
           <div>
             <div style="font-size:11px;font-weight:600;color:var(--text-mid);margin-bottom:5px;">
               Body של הבקשה (JSON)
@@ -490,13 +479,14 @@ td{padding:15px 22px;vertical-align:middle;font-size:13.5px;}
               style="resize:vertical;font-family:monospace;font-size:12px;direction:ltr;text-align:left;"></textarea>
           </div>
 
-          <div style="background:#f0f3f9;border:1px solid var(--border-soft);border-radius:8px;padding:10px 13px;">
-            <div style="font-size:11px;font-weight:700;color:var(--text-mid);margin-bottom:4px;display:flex;align-items:center;gap:5px;">
-              <i class="fas fa-info-circle" style="color:var(--blue)"></i> הערות NTLM
+          <div style="background:#eef4ff;border:1px solid #c3d9fb;border-radius:8px;padding:12px 14px;">
+            <div style="font-size:11px;font-weight:700;color:var(--blue);margin-bottom:6px;display:flex;align-items:center;gap:6px;">
+              <i class="fas fa-shield-alt"></i> אימות NTLM — Windows Integrated Authentication
             </div>
-            <div style="font-size:11px;color:var(--text-soft);line-height:1.6;">
-              אם ה-API נמצא באותו domain/רשת פנימית, הדפדפן ינהל NTLM אוטומטית.<br>
-              שם המשתמש והסיסמה ישמשו כ-<strong>Basic Auth fallback</strong> אם ה-API תומך בכך.
+            <div style="font-size:11px;color:var(--text-mid);line-height:1.8;">
+              הבקשה תישלח עם <strong>Forward Credentials</strong> של משתמש ה-AD המחובר לדפדפן.<br>
+              הדפדפן מבצע את ה-NTLM handshake אוטומטית — אין צורך בהזנת סיסמה.<br>
+              <span style="color:var(--text-soft);">דרישות: הדפדפן ברשת הפנימית + ה-API URL מוגדר כ-Trusted Site / Intranet Zone.</span>
             </div>
           </div>
         </div>
@@ -538,7 +528,7 @@ const state={
   uploadedForms:[],signedDocs:[],logoDataUrl:null,
   signedFolderPath:'http://fileserver/signed/',
   blobMap:{},pendingTabletForm:null,
-  apiUrl:'', apiUser:'', apiPass:'', apiBody:''
+  apiUrl:'', apiBody:''
 };
 
 /* CLOCK */
@@ -610,10 +600,8 @@ function removePdf(i){state.uploadedForms.splice(i,1);renderPdfFileList();}
 
 function applySettings(){
   state.signedFolderPath=document.getElementById('signedFolderInput').value||'http://fileserver/signed/';
-  state.apiUrl   = document.getElementById('apiUrlInput').value.trim();
-  state.apiUser  = document.getElementById('apiUserInput').value;
-  state.apiPass  = document.getElementById('apiPassInput').value;
-  state.apiBody  = document.getElementById('apiBodyInput').value.trim();
+  state.apiUrl  = document.getElementById('apiUrlInput').value.trim();
+  state.apiBody = document.getElementById('apiBodyInput').value.trim();
   if(state.logoDataUrl){
     document.getElementById('bankLogoImg').src=state.logoDataUrl;
     document.getElementById('bankLogoImg').style.display='block';
@@ -630,13 +618,9 @@ function exportSettings(){
     exportedAt: new Date().toISOString(),
     signedFolderPath: document.getElementById('signedFolderInput').value || state.signedFolderPath,
     apiUrl:  document.getElementById('apiUrlInput').value  || state.apiUrl,
-    apiUser: document.getElementById('apiUserInput').value || state.apiUser,
-    apiPass: document.getElementById('apiPassInput').value || state.apiPass,
     apiBody: document.getElementById('apiBodyInput').value || state.apiBody,
-    // לוגו — base64 מלא
     logoDataUrl: state.logoDataUrl || null,
-    // טפסי PDF — שם + תוכן base64
-    uploadedForms: [] // ימולא async למטה
+    uploadedForms: []
   };
 
   // המרת כל ה-PDF blobs ל-base64
@@ -687,8 +671,6 @@ function importSettings(e){
       // מילוי השדות
       if(cfg.signedFolderPath) document.getElementById('signedFolderInput').value=cfg.signedFolderPath;
       if(cfg.apiUrl)           document.getElementById('apiUrlInput').value=cfg.apiUrl;
-      if(cfg.apiUser)          document.getElementById('apiUserInput').value=cfg.apiUser;
-      if(cfg.apiPass)          document.getElementById('apiPassInput').value=cfg.apiPass;
       if(cfg.apiBody)          document.getElementById('apiBodyInput').value=cfg.apiBody;
 
       // לוגו
@@ -770,41 +752,32 @@ function doSendAction(formIndex,type){
   }
 }
 
-/* API CALL — tablet sign */
+/* API CALL — tablet sign, NTLM via Forward Credentials */
 async function sendTabletApiCall(filename){
   if(!state.apiUrl){
     console.info('API URL לא הוגדר — הבקשה לא נשלחה');
     return;
   }
-  // Build body — replace {{filename}} placeholder
+
+  // החלפת placeholder בשם הקובץ
   let bodyStr = state.apiBody || JSON.stringify({documentName: filename, action:'sign'});
   bodyStr = bodyStr.replace(/\{\{filename\}\}/g, filename);
-
-  // Build headers
-  const headers = {'Content-Type':'application/json'};
-
-  // Basic Auth fallback (browser handles NTLM automatically for same-domain)
-  if(state.apiUser && state.apiPass){
-    headers['Authorization'] = 'Basic ' + btoa(state.apiUser + ':' + state.apiPass);
-  }
 
   try{
     const resp = await fetch(state.apiUrl, {
       method: 'POST',
-      headers,
+      headers: { 'Content-Type': 'application/json' },
       body: bodyStr,
-      credentials: 'include',   // מאפשר לדפדפן לנהל NTLM/Kerberos אוטומטית
-      mode: 'cors'
+      credentials: 'include'   // הדפדפן מעביר טוקן NTLM/Kerberos של משתמש ה-AD אוטומטית
     });
     if(resp.ok){
-      console.info(`API: בקשה נשלחה בהצלחה (${resp.status})`);
+      console.info(`API: הבקשה נשלחה בהצלחה (${resp.status})`);
     } else {
       console.warn(`API: תגובת שגיאה ${resp.status} ${resp.statusText}`);
       toast(`שים לב: ה-API החזיר שגיאה ${resp.status}`,'t-blue');
     }
   } catch(err){
     console.error('API: שגיאת רשת —', err.message);
-    // לא מציגים הודעת שגיאה למשתמש כדי לא לבלבל — הפעולה ממשיכה
   }
 }
 
